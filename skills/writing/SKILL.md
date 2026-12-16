@@ -51,5 +51,6 @@ These apply in both registers.
 12. **Boldface overuse.** Don't bold every proper noun or acronym.
 13. **Inline-header lists.** The tell is a bold label and colon that restates the line: "**Performance:** Performance improved...". Convert those to prose. A bold lead-in that ends in a period, names the item, and is followed by genuinely new detail ("**Schema in TypeScript.** Tables live in one file.") is fine, not a tell.
 14. **Title case headings.** Use sentence case.
-15. **Decorative emojis.** Remove from headings and bullets.
-16. **Curly quotes.** Replace with straight quotes.
+15. **Headers only where the reader navigates.** A reply or PR description under about a screen has none. Use them when the text is long enough that the reader jumps between sections.
+16. **Decorative emojis.** Remove from headings and bullets.
+17. **Curly quotes.** Replace with straight quotes.
