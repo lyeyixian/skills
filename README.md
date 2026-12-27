@@ -4,6 +4,10 @@ My agent skills. Each folder under `skills/` is one skill: a `SKILL.md` plus the
 
 The dotfiles setup clones this repo to `~/.skills` and links every skill into `~/.agents/skills` (any agent) and `~/.claude/skills` (Claude Code). See `setup/common/skills.sh` in [dotfiles](https://github.com/lyeyixian/dotfiles). Edit a skill here and every agent sees the change on its next session.
 
+## Card check
+
+`check-card` draws an Infinitary card the way the app does and lists its faults before the card is sent. Its script lives in this repo at `skills/check-card/scripts/check-card.py`, and the installed copy is `~/.skills/skills/check-card/scripts/check-card.py`. Its tests are `python3 skills/check-card/scripts/check-card.test.py`, and they need the Infinitary app, Node and a Chrome.
+
 ## Hooks
 
 `hooks/writing-context.sh` prints the `writing` skill. The dotfiles Claude Code settings run it on every session start, so replies follow the rules from the first draft instead of relying on the agent to load the skill.
