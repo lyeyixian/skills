@@ -9,7 +9,7 @@ Actively build and sharpen the project's domain language as you design. This is 
 
 ## Where the glossary lives
 
-Use the glossary the project already has, wherever it keeps it. Look for `CONTEXT-MAP.md`, `CONTEXT.md` or `GLOSSARY.md` at the root, then for a glossary that `AGENTS.md`, `CLAUDE.md` or `README.md` points to. Keep its file name and format.
+Use the glossary the project already has, wherever it keeps it. Look for `CONTEXT-MAP.md`, `CONTEXT.md` or `GLOSSARY.md` at the root, then for a glossary that `AGENTS.md`, `CLAUDE.md` or `README.md` points to, then for those file names anywhere else in the repo. Keep its file name and format.
 
 If a `CONTEXT-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each glossary lives.
 
