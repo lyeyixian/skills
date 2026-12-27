@@ -2,13 +2,14 @@
 // Exit code 3 means that the app's files are not as this program knows them.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import { registerHooks } from "node:module";
+import { createRequire, registerHooks } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const job = JSON.parse(fs.readFileSync(0, "utf8"));
 const source = `${job.app}/self-source/src/`;
+const ts = createRequire(`${job.modules}/from.js`)("typescript");
 
 const asFile = (base) =>
   [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((f) => fs.existsSync(f) && fs.statSync(f).isFile());
@@ -32,6 +33,13 @@ function messages() {
     `export const MESSAGES=Object.fromEntries(Object.entries(${JSON.stringify(all)}).map(([k,v])=>[k,(a)=>fill(v,a)]));`,
     "export const MESSAGE_FILLS=new Proxy({},{get:()=>[]});",
   ].join("\n");
+}
+
+// The app's source has parameter properties, which Node 26 refuses: it can strip types but not
+// rewrite code. The app's own TypeScript rewrites them, so each Node version runs the same code.
+function javascript(file) {
+  const compilerOptions = { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext };
+  return ts.transpileModule(fs.readFileSync(file, "utf8"), { fileName: file, compilerOptions }).outputText;
 }
 
 registerHooks({
@@ -58,6 +66,8 @@ registerHooks({
       const text = fs.readFileSync(fileURLToPath(url.split("?")[0]), "utf8");
       return { format: "module", source: `export default ${JSON.stringify(text)}`, shortCircuit: true };
     }
+    if (url.startsWith(pathToFileURL(source).href) && url.endsWith(".ts"))
+      return { format: "module", source: javascript(fileURLToPath(url)), shortCircuit: true };
     return next(url, context);
   },
 });

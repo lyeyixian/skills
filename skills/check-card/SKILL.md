@@ -50,4 +50,4 @@ The exit code is 2, and the word lists still print.
 - "The app's files have moved or changed": an app update broke the script. Do not use an old picture. Report it, and fix `scripts/app-pages.mjs`.
 - Chrome or Node is missing: the message says which. Set `CHROME` to use a different Chrome.
 
-The script needs Python 3, Node 24 and a Chrome. It runs the app's own drawing code from the app's `resources` folder. `--app` or `INFINITARY_RESOURCES` names a different folder. It keeps the app's packages that it unpacks in `~/.cache/check-card`.
+The script needs Python 3, Node 24 or later, and a Chrome. It runs the app's own drawing code from the app's `resources` folder. `--app` or `INFINITARY_RESOURCES` names a different folder. It keeps the app's packages that it unpacks in `~/.cache/check-card`.

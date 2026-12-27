@@ -211,15 +211,17 @@ def draw(app, job):
         raise Moved(f"app.asar has a new shape: {error!r}") from error
     node = shutil.which("node")
     if not node:
-        raise RuntimeError("no node on PATH. Node 24 runs the app's code.")
+        raise RuntimeError("no node on PATH. Node 24 or later runs the app's code.")
     job = dict(job, app=str(app), modules=str(asar.out), chrome=find_chrome())
     program = pathlib.Path(__file__).resolve().with_name("app-pages.mjs")
+    if not asar.unpack("typescript"):
+        raise Moved("app.asar no longer holds the typescript package")
     for package in ("htmlparser2", "zod", "typebox", "@earendil-works/pi-ai"):
         asar.unpack(package)
     asked = set()
     while True:
         done = subprocess.run(
-            [node, "--experimental-transform-types", "--no-warnings", str(program)],
+            [node, "--no-warnings", str(program)],
             input=json.dumps(job), capture_output=True, text=True, timeout=180,
         )
         missing = re.search(r"Cannot find package '([^']+)'", done.stderr)
