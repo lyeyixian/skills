@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Tests of check-card.py. Usage: python3 check-card.test.py
 
-The drawing tests need the Infinitary app, Node and a Chrome. The card bodies
-are cut down from real cards, without their private words.
+The drawing tests need the Infinitary app, Node and a Chrome. The Node versions
+test also needs Node 24 and Node 26 from nvm. The card bodies are cut down from
+real cards, without their private words.
 """
 import os
 import pathlib
@@ -12,7 +13,9 @@ import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).with_name("check-card.py")
-APP = pathlib.Path(os.environ.get("INFINITARY_RESOURCES", "/opt/infinitary/resources"))
+LINUX, MAC = pathlib.Path("/opt/infinitary/resources"), pathlib.Path("/Applications/Infinitary.app/Contents/Resources")
+APP = pathlib.Path(os.environ.get("INFINITARY_RESOURCES") or (MAC if MAC.is_dir() else LINUX))
+NVM = pathlib.Path(os.environ.get("NVM_DIR") or pathlib.Path.home() / ".nvm")
 
 # One fault of each kind that the wording lists report, among lines that are fine.
 WORDING = """
@@ -50,7 +53,8 @@ SHEET = """
 """
 
 
-def run(body, app=APP, out=None):
+def run(body, app=APP, out=None, node=None):
+    """Run the script on a card body. `node` is a folder with the Node to use instead of the one on PATH."""
     with tempfile.TemporaryDirectory() as tmp:
         card = pathlib.Path(tmp, "card.html")
         card.write_text(body, encoding="utf-8")
@@ -58,6 +62,7 @@ def run(body, app=APP, out=None):
         done = subprocess.run(
             [sys.executable, "-I", str(SCRIPT), str(card), "--out", str(out), "--app", str(app)],
             capture_output=True, text=True, timeout=240,
+            env=dict(os.environ, PATH=f"{node}{os.pathsep}{os.environ['PATH']}") if node else None,
         )
         pages = {p.name: p.read_text(encoding="utf-8") for p in out.glob("*.html")}
         pictures = {p.name: p.stat().st_size for p in out.glob("*.png")}
@@ -136,6 +141,26 @@ class Drawing(unittest.TestCase):
         self.assertIn(".step{", pages["dark.html"])
         self.assertNotIn(".step{", pages["row-dark.html"])
         self.assertIn("The automation row leaves out this card's <style>", done.stdout)
+
+
+class NodeVersions(unittest.TestCase):
+    """Intent: a card draws on Node 26 as it does on Node 24. Node 26 stopped with
+    "bad option: --experimental-transform-types", so it drew nothing."""
+
+    def test_node_26_draws_what_node_24_draws(self):
+        folders = {major: sorted(NVM.glob(f"versions/node/v{major}.*/bin")) for major in (24, 26)}
+        absent = [f"Node {major}" for major, found in folders.items() if not found]
+        if absent:
+            self.skipTest(f"nvm has no {' and no '.join(absent)}")
+        pages = {}
+        for major, found in folders.items():
+            done, pages[major], pictures = run(DRAWING, node=found[-1])
+            self.assertEqual(done.returncode, 0, f"Node {major}: {done.stdout}{done.stderr}")
+            self.assertEqual(sorted(pictures), [
+                "dark.png", "light.png", "phone.png",
+                "row-dark.png", "row-light.png", "row-phone.png",
+            ], f"Node {major}")
+        self.assertEqual(pages[26], pages[24])
 
 
 class MovedApp(unittest.TestCase):

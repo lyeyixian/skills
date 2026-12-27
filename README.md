@@ -6,7 +6,7 @@ The dotfiles setup clones this repo to `~/.skills` and links every skill into `~
 
 ## Card check
 
-`check-card` draws an Infinitary card the way the app does and lists its faults before the card is sent. Its script lives in this repo at `skills/check-card/scripts/check-card.py`, and the installed copy is `~/.skills/skills/check-card/scripts/check-card.py`. Its tests are `python3 skills/check-card/scripts/check-card.test.py`, and they need the Infinitary app, Node and a Chrome.
+`check-card` draws an Infinitary card the way the app does and lists its faults before the card is sent. Its script lives in this repo at `skills/check-card/scripts/check-card.py`, and the installed copy is `~/.skills/skills/check-card/scripts/check-card.py`. Its tests are `python3 skills/check-card/scripts/check-card.test.py`, and they need the Infinitary app, Node and a Chrome. One test compares Node 24 with Node 26. It takes both from nvm, and it skips if one is not there.
 
 ## Hooks
 
