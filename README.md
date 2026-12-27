@@ -18,7 +18,7 @@ A fresh agent followed the skill on seven sample repos: a feature with tests and
 
 ## Forked skills
 
-Eight skills started as copies of [mattpocock/skills](https://github.com/mattpocock/skills), MIT licensed (`skills/LICENSE-mattpocock`). `UPSTREAM` pins the commit each one came from.
+Nine skills started as copies of [mattpocock/skills](https://github.com/mattpocock/skills), MIT licensed (`skills/LICENSE-mattpocock`). `UPSTREAM` pins the commit each one came from.
 
 `diagnosing-bugs` adds five rules on fixing the source of a bug, taken from [pstack](https://github.com/cursor/plugins/tree/main/pstack), MIT licensed (`skills/LICENSE-pstack`). `diff-upstream.sh` shows them as my edit.
 
