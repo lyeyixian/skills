@@ -113,14 +113,6 @@ Tool preference:
 
 ## Phase 5: Fix + regression test
 
-Fix the source of the bug, not the place where the error showed:
-
-- Fix the first place where the code went wrong, not the place where the error showed.
-- Ask if the state that caused the error is allowed. If it is, handle it. If it is not, find what made it. A guard, a retry or a default value there hides the bug.
-- Search for the same mistake in other places, and fix each one.
-- When a test rules out a cause, undo every change you made for that cause.
-- If two fixes fail the same check, stop. Write down what both assumed, and test that before a third fix.
-
 Write the regression test **before the fix**, but only if there is a **correct seam** for it.
 
 A correct seam is one where the test exercises the **real bug pattern** as it occurs at the call site. If the only available seam is too shallow (single-caller test when the bug needs multiple callers, unit test that can't replicate the chain that triggered the bug), a regression test there gives false confidence.
@@ -134,6 +126,14 @@ If a correct seam exists:
 3. Apply the fix.
 4. Watch it pass.
 5. Re-run the Phase 1 feedback loop against the original (un-minimised) scenario.
+
+When you apply the fix, whether or not a seam exists:
+
+- Fix the first place where the code went wrong, not the place where the error showed.
+- Ask if the state that caused the error is allowed. If it is, handle it. If it is not, find what made it. A guard, a retry or a default value there hides the bug.
+- Search for the same mistake in other places, and fix each one.
+- When a test rules out a cause, undo every change you made for that cause.
+- If two fixes fail the same check, stop. Write down what both assumed, and test that before a third fix.
 
 ## Phase 6: Cleanup
 
