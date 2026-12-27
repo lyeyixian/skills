@@ -14,10 +14,12 @@ while read -r name repo sha path; do
     git clone -q --filter=blob:none --no-checkout "https://github.com/$repo.git" "$src"
     git -C "$src" checkout -q "$sha"
   fi
-  if diff -ru "$src/$path" "$root/skills/$name" >"$tmp/$name.diff"; then
+  if diff -r "$src/$path" "$root/skills/$name" >/dev/null; then
     echo "same     $name"
   else
-    echo "changed  $name ($(grep -c '^[-+][^-+]' "$tmp/$name.diff") lines)"
+    # -N counts the lines of a file that only one side has. The check above
+    # omits -N, because -N hides an empty file that only one side has.
+    echo "changed  $name ($(diff -rN "$src/$path" "$root/skills/$name" | grep -c '^[<>]') lines)"
     status=1
   fi
 done <"$root/UPSTREAM"
