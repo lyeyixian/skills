@@ -24,6 +24,9 @@ python3 <skill folder>/scripts/check-card.py BODY.html --title "Card title" --ac
 | `dark.png`, `light.png` | The card at 750 px |
 | `phone.png` | The card at 340 px, in dark |
 | `row-dark.png`, `row-light.png`, `row-phone.png` | The card as a row of an automation card |
+| `open.png` | The card at 750 px, in dark, with every fold open. Only for a card with a closed fold. |
+
+A tall picture is in columns at full size. Read them from left to right. The cut between two columns can go through a line. A very tall picture comes as more than one file, such as `dark-1.png` and `dark-2.png`.
 
 A row leaves out the card's own `<style>` block. Put each style on its element, or draw an SVG.
 
@@ -31,7 +34,7 @@ The script does not draw a row if the app gives the card a place of its own, for
 
 A script in the body does not run, so a figure shows its resting markup.
 
-The pictures show the folds closed. They do not show what the app adds after you send the card, such as the footer buttons.
+The other pictures show the folds closed. No picture shows what the app adds after you send the card, such as the footer buttons.
 
 ## What it lists
 
