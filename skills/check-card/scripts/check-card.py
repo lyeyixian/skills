@@ -18,7 +18,7 @@ import sys
 import tempfile
 from html.parser import HTMLParser
 
-PICTURES = ("dark", "light", "phone", "row-dark", "row-light", "row-phone")
+PICTURES = ("dark", "light", "phone", "row-dark", "row-light", "row-phone", "open")
 BOX = "Anything to add? (optional)"
 RESOURCES = (
     "/opt/infinitary/resources",
@@ -261,9 +261,11 @@ def main():
     # Chrome draws a blank picture from a relative path.
     out = (args.out or pathlib.Path(tempfile.mkdtemp(prefix="check-card-"))).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    for name in PICTURES:
-        for suffix in (".png", ".html"):
-            (out / (name + suffix)).unlink(missing_ok=True)
+    # A tall picture comes as name-1.png, name-2.png and so on.
+    ours = re.compile(rf"({'|'.join(PICTURES)})((-\d+)?\.png|\.html)")
+    for old in out.iterdir():
+        if ours.fullmatch(old.name):
+            old.unlink()
 
     try:
         drawn = draw(find_app(args.app), {
@@ -278,7 +280,7 @@ def main():
     listing("Labels under 11 px, by view", drawn["labels"])
     if drawn["row"]:
         print(f"Automation row: not drawn. {drawn['row']}")
-    print("Pictures (folds closed). Open and look at each one:")
+    print("Pictures (folds closed, except in the open pictures). Open and look at each one:")
     for name in drawn["pictures"]:
         print(f"  {out / name}")
     return 0

@@ -233,6 +233,35 @@ function measure() {
   return { height: Math.ceil(document.body.getBoundingClientRect().height), small };
 }
 
+/** The model's picture reader shrinks a side over 2,576 px, so lay a tall picture out in columns. */
+const COLUMN = 1400;
+const WIDEST = 2500;
+async function sheets(browser, view, data, width, tall) {
+  if (tall <= COLUMN * 1.5) {
+    fs.writeFileSync(path.join(job.out, `${view}.png`), Buffer.from(data, "base64"));
+    files.push(`${view}.png`);
+    return;
+  }
+  const across = Math.floor(WIDEST / (width + 12));
+  const columns = Math.ceil(tall / COLUMN);
+  for (let from = 0, n = 1; from < columns; from += across, n++) {
+    const some = Math.min(across, columns - from);
+    const page = path.join(job.out, "sheet.html");
+    const cells = Array.from({ length: some }, (_, i) =>
+      `<i style="width:${width}px;height:${COLUMN}px;background:url(data:image/png;base64,${data}) 0 -${(from + i) * COLUMN}px no-repeat"></i>`);
+    fs.writeFileSync(page, `<body style="margin:0;display:flex;gap:12px;background:#888">${cells.join("")}`);
+    await browser.send("Emulation.setDeviceMetricsOverride", { width: some * (width + 12) - 12, height: COLUMN, deviceScaleFactor: 1, mobile: false });
+    const loaded = browser.once("Page.loadEventFired");
+    await browser.send("Page.navigate", { url: pathToFileURL(page).href });
+    await loaded;
+    const shot = await browser.send("Page.captureScreenshot", { format: "png" });
+    const file = columns <= across ? `${view}.png` : `${view}-${n}.png`;
+    fs.writeFileSync(path.join(job.out, file), Buffer.from(shot.data, "base64"));
+    files.push(file);
+    fs.rmSync(page);
+  }
+}
+
 async function shoot(browser, { name, html, width }) {
   const file = path.join(job.out, `${name}.html`);
   fs.writeFileSync(file, html);
@@ -263,14 +292,22 @@ async function shoot(browser, { name, html, width }) {
   const { height, small } = await run(`(${measure})()`);
   const full = Math.min(height + 32, 16_000);
   await size(full);
-  const { data } = await browser.send("Page.captureScreenshot", { format: "png" });
-  fs.writeFileSync(path.join(job.out, `${name}.png`), Buffer.from(data, "base64"));
+  const shots = [[name, (await browser.send("Page.captureScreenshot", { format: "png" })).data, full]];
+  // One more look, dark at full width, with every fold open.
+  if (name === "dark" && (await run("document.querySelectorAll('details:not([open])').length"))) {
+    const tall = await run("(() => { for (const f of document.querySelectorAll('details')) f.open = true; return Math.ceil(document.body.getBoundingClientRect().height); })()");
+    const open = Math.min(tall + 32, 16_000);
+    await size(open);
+    shots.push(["open", (await browser.send("Page.captureScreenshot", { format: "png" })).data, open]);
+  }
+  for (const [view, data, tall] of shots) await sheets(browser, view, data, outer, tall);
   return small;
 }
 
 const { made, row } = await pages().catch(moved);
 const browser = await chrome();
 const labels = [];
+const files = [];
 // Ends Chrome before check-card.py gives up on this program, which would leave Chrome running.
 const watchdog = setTimeout(async () => {
   await browser.stop();
@@ -299,4 +336,4 @@ try {
 }
 if (failed?.moved) moved(failed);
 if (failed) throw failed;
-process.stdout.write(JSON.stringify({ row, labels, pictures: made.map((each) => `${each.name}.png`) }));
+process.stdout.write(JSON.stringify({ row, labels, pictures: files }));

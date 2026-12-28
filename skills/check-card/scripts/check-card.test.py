@@ -7,6 +7,7 @@ real cards, without their private words.
 """
 import os
 import pathlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -52,6 +53,30 @@ SHEET = """
 </figure>
 """
 
+# Eight drawings, each 750 by 600: a card of 4,800 px and more at full width.
+STEPS = 8
+TALL = "".join(
+    f'<p>Step {n} of the card check.</p><figure aria-label="Step {n}.">'
+    f'<svg viewBox="0 0 750 600" width="100%"><rect width="750" height="600" fill="var(--bg-3)"/>'
+    f'<text x="12" y="30">Step {n}</text></svg></figure>'
+    for n in range(1, STEPS + 1)
+)
+
+# A short card whose reasons, a panel 600 px high, sit in a closed fold.
+FOLDED = """
+<p>The command draws the card before it is sent.</p>
+<details><summary>Why one script</summary><div class="inf-panel" style="height:600px">One command draws each look.</div></details>
+"""
+
+# The picture reader of the model shrinks a picture with a longer side.
+LIMIT = 2576
+
+
+def size(png):
+    """The width and height in a PNG's header, or nothing for a file that is not one."""
+    data = png.read_bytes()
+    return struct.unpack(">2I", data[16:24]) if data.startswith(b"\x89PNG") else ()
+
 
 def run(body, app=APP, out=None, node=None):
     """Run the script on a card body. `node` is a folder with the Node to use instead of the one on PATH."""
@@ -65,7 +90,7 @@ def run(body, app=APP, out=None, node=None):
             env=dict(os.environ, PATH=f"{node}{os.pathsep}{os.environ['PATH']}") if node else None,
         )
         pages = {p.name: p.read_text(encoding="utf-8") for p in out.glob("*.html")}
-        pictures = {p.name: p.stat().st_size for p in out.glob("*.png")}
+        pictures = {p.name: size(p) for p in out.glob("*.png")}
         return done, pages, pictures
 
 
@@ -143,6 +168,38 @@ class Drawing(unittest.TestCase):
         self.assertIn("The automation row leaves out this card's <style>", done.stdout)
 
 
+class TallCards(unittest.TestCase):
+    """Intent (the user's choice, "columns and open folds"): lay a picture too tall for
+    the model out in columns at full size, and add a dark look with every fold open."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.done, _, cls.tall = run(TALL)
+        cls.short = run(DRAWING)[2]
+
+    def test_no_side_is_over_the_limit(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stdout + self.done.stderr)
+        for name, sides in self.tall.items():
+            self.assertLessEqual(max(sides), LIMIT, name)
+
+    def test_columns_hold_the_whole_card_at_full_size(self):
+        width = self.short["dark.png"][0]
+        sheets = [sides for name, sides in self.tall.items() if name.startswith("dark-")]
+        self.assertGreater(len(sheets), 1, sorted(self.tall))
+        self.assertNotIn("dark.png", self.tall)
+        self.assertGreaterEqual(sum(w // width * h for w, h in sheets), STEPS * 600)
+        for name in (name for name in self.tall if name.startswith("dark-")):
+            self.assertIn(name, self.done.stdout)
+
+    def test_adds_a_look_with_every_fold_open(self):
+        done, _, pictures = run(FOLDED)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertGreaterEqual(pictures["open.png"][1], pictures["dark.png"][1] + 600)
+        self.assertEqual(pictures["open.png"][0], pictures["dark.png"][0])
+        self.assertLess(pictures["dark.png"][1], 600)
+        self.assertIn("open.png", done.stdout)
+
+
 class NodeVersions(unittest.TestCase):
     """Intent: a card draws on Node 26 as it does on Node 24. Node 26 stopped with
     "bad option: --experimental-transform-types", so it drew nothing."""
@@ -179,7 +236,8 @@ class MovedApp(unittest.TestCase):
             (app / "app.asar").symlink_to(APP / "app.asar")
             stale = pathlib.Path(tmp, "out")
             stale.mkdir()
-            (stale / "dark.png").write_bytes(b"old picture")
+            for name in ("dark.png", "dark-2.png", "open.png", "open-1.png"):
+                (stale / name).write_bytes(b"old picture")
             done, _, pictures = run(WORDING, app=app, out=tmp)
         self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
         self.assertIn("The app's files have moved or changed", done.stdout)
