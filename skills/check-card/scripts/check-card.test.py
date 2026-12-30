@@ -220,6 +220,53 @@ class NodeVersions(unittest.TestCase):
         self.assertEqual(pages[26], pages[24])
 
 
+class DefaultFolder(unittest.TestCase):
+    """Intent (the user's choice, "The task's own folder"): without --out, the pictures go in
+    CLAUDE_CODE_TMPDIR, which the app removes when its work ends. With no such folder, they go
+    in the system's temporary folder."""
+
+    def draw(self, variable, out=False):
+        """Draw with CLAUDE_CODE_TMPDIR as `variable` makes it from the scratch folder.
+        Return the folders, by place, that hold a dark.png."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            places = {name: root / name for name in ("system", "task", "out")}
+            places["system"].mkdir()
+            places["task"].mkdir()
+            card = root / "card.html"
+            card.write_text(DRAWING, encoding="utf-8")
+            env = dict(os.environ, TMPDIR=str(places["system"]))
+            env.pop("CLAUDE_CODE_TMPDIR", None)
+            if variable:
+                env["CLAUDE_CODE_TMPDIR"] = variable(root)
+            done = subprocess.run(
+                [sys.executable, "-I", str(SCRIPT), str(card), "--app", str(APP)]
+                + (["--out", str(places["out"])] if out else []),
+                capture_output=True, text=True, timeout=240, env=env, cwd=root,
+            )
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return sorted(
+                str(png.parent.relative_to(root).parent if png.parent.name.startswith("check-card-")
+                    else png.parent.relative_to(root))
+                for png in root.rglob("dark.png")
+            )
+
+    def test_goes_in_the_task_folder(self):
+        self.assertEqual(self.draw(lambda root: str(root / "task")), ["task"])
+
+    def test_goes_in_the_system_folder_without_the_variable(self):
+        self.assertEqual(self.draw(None), ["system"])
+
+    def test_goes_in_the_system_folder_when_the_variable_is_empty(self):
+        self.assertEqual(self.draw(lambda root: ""), ["system"])
+
+    def test_goes_in_the_system_folder_when_the_named_folder_is_missing(self):
+        self.assertEqual(self.draw(lambda root: str(root / "gone")), ["system"])
+
+    def test_out_wins_over_the_variable(self):
+        self.assertEqual(self.draw(lambda root: str(root / "task"), out=True), ["out"])
+
+
 class MovedApp(unittest.TestCase):
     """Intent: after an app update, say so and draw nothing wrong."""
 
