@@ -259,7 +259,12 @@ def main():
     list_words(body, extra)
 
     # Chrome draws a blank picture from a relative path.
-    out = (args.out or pathlib.Path(tempfile.mkdtemp(prefix="check-card-"))).resolve()
+    # The app removes CLAUDE_CODE_TMPDIR when its work ends, so pictures there do not pile up.
+    # mkdtemp takes "" as the working folder and fails on a missing one, so both get None,
+    # the system's temp folder.
+    task = os.environ.get("CLAUDE_CODE_TMPDIR", "")
+    folder = task if os.path.isdir(task) else None
+    out = (args.out or pathlib.Path(tempfile.mkdtemp(prefix="check-card-", dir=folder))).resolve()
     out.mkdir(parents=True, exist_ok=True)
     # A tall picture comes as name-1.png, name-2.png and so on.
     ours = re.compile(rf"({'|'.join(PICTURES)})((-\d+)?\.png|\.html)")
