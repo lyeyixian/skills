@@ -8,6 +8,10 @@ The dotfiles setup clones this repo to `~/.skills` and links every skill into `~
 
 `check-card` draws an Infinitary card the way the app does and lists its faults before the card is sent. Its script lives in this repo at `skills/check-card/scripts/check-card.py`, and the installed copy is `~/.skills/skills/check-card/scripts/check-card.py`. Its tests are `python3 skills/check-card/scripts/check-card.test.py`, and they need the Infinitary app, Node and a Chrome. One test compares Node 24 with Node 26. It takes both from nvm, and it skips if one is not there.
 
+## Web pages
+
+`read-page` reads a public web page as plain text and marks it `NOT READ` when it did not load, so an error page is never read as the page. Its script is `skills/read-page/scripts/read-page.py` and needs only Python 3. Its tests are `python3 skills/read-page/scripts/read-page.test.py`. They serve their own pages, so they need no network.
+
 ## Hooks
 
 `hooks/writing-context.sh` prints the `writing` skill. The dotfiles Claude Code settings run it on every session start, so replies follow the rules from the first draft instead of relying on the agent to load the skill.
